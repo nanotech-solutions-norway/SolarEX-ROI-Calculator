@@ -47,7 +47,7 @@ function applyPanelTypeSpecificPower() {
 }
 function autoApplyDefaults() {
   const coating = $('coating').value;
-  const region = currentLocation?.region || 'Europe';
+  const region = $('dataMode').value === 'manual' ? $('manualRegion').value : (currentLocation?.region || 'Europe');
   if (coating === 'titan') { $('gainPct').value = '5.15'; $('serviceLife').value = '5'; return; }
   if (region === 'Middle East') { $('gainPct').value = '2'; $('serviceLife').value = '3'; return; }
   if (region === 'Europe') { $('gainPct').value = '10'; $('serviceLife').value = '5'; return; }
@@ -109,12 +109,13 @@ async function reverseGeocodeFallback(latitude, longitude) {
     timezone: 'auto'
   };
 }
-async function resolveGpsLocation(pos) {
+async function resolveGpsLocation(pos, revision) {
   const latitude = pos.coords.latitude;
   const longitude = pos.coords.longitude;
   let resolved = null;
   try { resolved = await reverseGeocodeOpenMeteo(latitude, longitude); }
   catch (error) {
+    if (revision !== calculationRevision) throw new Error('Location request superseded.');
     try { resolved = await reverseGeocodeFallback(latitude, longitude); }
     catch (fallbackError) { resolved = null; }
   }
@@ -150,10 +151,11 @@ async function ensureLocation(revision) {
   autoApplyDefaults();
   return currentLocation;
 }
-async function fetchPvgisAnnual(location, peakKw, tilt, azimuth, lossPct) {
+async function fetchPvgisAnnual(location, peakKw, tilt, azimuth, lossPct, revision) {
   const urls = ['https://re.jrc.ec.europa.eu/api/v5_3/PVcalc', 'https://re.jrc.ec.europa.eu/api/v5_2/PVcalc'];
   let lastError = null;
   for (const endpoint of urls) {
+    if (revision !== calculationRevision) throw new Error('Calculation superseded.');
     try {
       const url = new URL(endpoint);
       url.searchParams.set('lat', location.latitude);
@@ -202,11 +204,13 @@ function manualAnnual(peakKw, manualSunHours, lossPct) {
   const performanceRatio = 1 - (lossPct / 100);
   return { source: 'Manual equivalent full-sun hours', baselineKwh: peakKw * manualSunHours * performanceRatio, solarKwhM2: manualSunHours, sunshineHours: null, year: 'Manual input' };
 }
-async function getAnnualProduction(location, peakKw, tilt, azimuth, lossPct, manualSunHours) {
-  try { return await fetchPvgisAnnual(location, peakKw, tilt, azimuth, lossPct); }
+async function getAnnualProduction(location, peakKw, tilt, azimuth, lossPct, manualSunHours, revision) {
+  try { return await fetchPvgisAnnual(location, peakKw, tilt, azimuth, lossPct, revision); }
   catch (pvgisError) {
+    if (revision !== calculationRevision) throw new Error('Calculation superseded.');
     try { return await fetchOpenMeteoAnnual(location, peakKw, tilt, azimuth, lossPct); }
     catch (openMeteoError) {
+      if (revision !== calculationRevision) throw new Error('Calculation superseded.');
       const manual = manualAnnual(peakKw, manualSunHours, lossPct);
       manual.warning = `Live environmental data was unavailable. PVGIS: ${pvgisError.message}. Open-Meteo: ${openMeteoError.message}.`;
       return manual;
@@ -251,7 +255,8 @@ async function calculate(event) {
   setStatus('Calculating…');
   clearResults('Calculating results for the current inputs…', 'Collecting data');
   try {
-    const location = await ensureLocation(revision);
+    const manualMode = $('dataMode').value === 'manual';
+    const location = manualMode ? { region: $('manualRegion').value } : await ensureLocation(revision);
     if (revision !== calculationRevision || !location) return;
     const area = Number($('areaM2').value);
     const specificPower = Number($('specificPower').value);
@@ -268,7 +273,12 @@ async function calculate(event) {
     const omSaving = Number($('omSaving').value);
     const panel = selectedPanelType();
     if (![area, specificPower, peakKw, energyPrice, gainPct, coatingCost, serviceLife].every(Number.isFinite)) throw new Error('One or more required numeric inputs are invalid.');
-    const annual = await getAnnualProduction(location, peakKw, tilt, azimuth, lossPct, manualSunHours);
+    if (!Number.isInteger(manualSunHours) || manualSunHours < 1 || manualSunHours > 8784) throw new Error('Enter annual equivalent full-sun hours from 1 to 8784.');
+    if (!Number.isFinite(lossPct) || lossPct < 0 || lossPct > 60) throw new Error('Enter PV system loss from 0 to 60%.');
+    const annual = manualMode ? {
+      ...manualAnnual(peakKw, manualSunHours, lossPct),
+      warning: 'Manual estimate based on entered assumptions. No external environmental data was retrieved.'
+    } : await getAnnualProduction(location, peakKw, tilt, azimuth, lossPct, manualSunHours, revision);
     if (revision !== calculationRevision) return;
     const addedKwh = annual.baselineKwh * (gainPct / 100);
     const annualValue = (addedKwh * energyPrice) + (area * omSaving);
@@ -291,13 +301,22 @@ async function calculate(event) {
   }
 }
 function applyPreset(name) {
-  if (name === 'europe') { $('locationQuery').value = 'Oslo'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('energyPrice').value = '0.289'; $('coating').value = 'quartz'; $('gainPct').value = '10'; $('serviceLife').value = '5'; $('manualSunHours').value = '2335'; $('coatingCost').value = '2.44'; $('systemLoss').value = '0'; }
-  if (name === 'middle-east') { $('locationQuery').value = 'Dubai'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('energyPrice').value = '0.759'; $('coating').value = 'quartz'; $('gainPct').value = '2'; $('serviceLife').value = '3'; $('manualSunHours').value = '3000'; $('coatingCost').value = '2.44'; $('systemLoss').value = '0'; }
+  if (name === 'europe') { $('manualRegion').value = 'Europe'; $('locationQuery').value = 'Oslo'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('energyPrice').value = '0.289'; $('coating').value = 'quartz'; $('gainPct').value = '10'; $('serviceLife').value = '5'; $('manualSunHours').value = '2335'; $('coatingCost').value = '2.44'; $('systemLoss').value = '0'; }
+  if (name === 'middle-east') { $('manualRegion').value = 'Middle East'; $('locationQuery').value = 'Dubai'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('energyPrice').value = '0.759'; $('coating').value = 'quartz'; $('gainPct').value = '2'; $('serviceLife').value = '3'; $('manualSunHours').value = '3000'; $('coatingCost').value = '2.44'; $('systemLoss').value = '0'; }
   if (name === 'titan') { $('locationQuery').value = $('locationQuery').value || 'Madrid'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('coating').value = 'titan'; $('gainPct').value = '5.15'; $('serviceLife').value = '5'; $('coatingCost').value = '2.44'; }
-  $('locationNote').textContent = 'Preset loaded. Run calculation to fetch environmental data for the selected site.';
+  $('locationNote').textContent = $('dataMode').value === 'manual' ? 'Reference preset loaded. Review the manual solar-resource assumption before calculating.' : 'Preset loaded. Run calculation to fetch environmental data for the selected site.';
   invalidateResults('Preset loaded');
 }
+function updateDataMode() {
+  const manual = $('dataMode').value === 'manual';
+  $('locateBtn').disabled = manual;
+  $('manualRegionWrap').hidden = !manual;
+  currentLocation = null;
+  $('locationNote').textContent = manual ? 'Optional site label; manual mode does not resolve coordinates.' : 'Live-data preview. Location queries and GPS requests may be sent to external services.';
+}
 window.addEventListener('DOMContentLoaded', () => {
+  updateDataMode();
+  $('dataMode').addEventListener('change', updateDataMode);
   $('roiForm').addEventListener('submit', calculate);
   for (const type of ['input', 'change']) {
     $('roiForm').addEventListener(type, event => {
@@ -308,13 +327,14 @@ window.addEventListener('DOMContentLoaded', () => {
   $('locationQuery').addEventListener('input', () => { currentLocation = null; });
   $('panelType')?.addEventListener('change', applyPanelTypeSpecificPower);
   $('locateBtn').addEventListener('click', async () => {
+    if ($('dataMode').value === 'manual') return;
     const revision = ++calculationRevision;
     clearResults('Locating site…', 'Recalculate required');
     setStatus('Locating…');
     try {
       const position = await locateWithGps();
       if (revision !== calculationRevision) return;
-      const resolved = await resolveGpsLocation(position);
+      const resolved = await resolveGpsLocation(position, revision);
       if (revision !== calculationRevision) return;
       currentLocation = resolved;
       $('locationQuery').value = currentLocation.name;

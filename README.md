@@ -4,15 +4,13 @@ Static GitHub Pages calculator for estimating SolarEX Quartz SiO₂ and SolarEX 
 
 ## Purpose
 
-This repository contains a production-ready static web calculator for SolarEX commercial screening. It is designed to be embedded or linked from the SolarEX website and to support technical-commercial discussions with EPC teams, O&M operators, asset owners and procurement stakeholders.
+This repository contains a static web calculator preview for SolarEX commercial screening. It is designed to be embedded or linked from the SolarEX website and to support technical-commercial discussions with EPC teams, O&M operators, asset owners and procurement stakeholders.
 
 ## Data hierarchy
 
-The calculator prioritizes environmental data in this order:
+The calculator defaults to **manual equivalent full-sun hours**: an explicit annual input, no geocoding or weather requests, and a source labelled as a manual estimate. Site naming is optional and the GPS control is disabled in manual mode. The reference presets are assumptions, not validated project performance.
 
-1. **PVGIS PVcalc annual PV-output model** — preferred where accessible from the browser because it estimates annual PV energy output directly from coordinates, peak power, tilt, azimuth and system-loss assumptions.
-2. **Open-Meteo Historical Weather API** — fallback using hourly global tilted irradiance and sunshine duration for the most recent full calendar year.
-3. **Manual equivalent full-sun hours** — final fallback for validated customer/site-specific assumptions or when external API access is unavailable.
+The explicitly selectable legacy live-data preview retains the previous PVGIS → Open-Meteo → manual fallback. This preview is **not commercially qualified**. PVGIS 5 browser AJAX access is restricted under the [JRC API policy](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis/using-pvgis-5/api-non-interactive-service_en); check the [service status](https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en). The [Open-Meteo hosted free API terms](https://open-meteo.com/en/terms) limit free service use to non-commercial purposes. Commercial provider rights and a compliant integration must be verified before launch. Manual mode does not rely on either hosted service.
 
 ## Core formula
 
@@ -49,7 +47,7 @@ The panel type selector sets a starting W/m² value. Users can still edit the pa
 
 ## GPS / location handling
 
-The **Use GPS** button now resolves the browser GPS coordinates into an actual location name where browser permission and public reverse-geocoding calls are available. The project-location field is populated with the resolved location name instead of only showing `GPS location`.
+In the optional live-data preview, the **Use GPS** button resolves the browser GPS coordinates into an actual location name where browser permission and public reverse-geocoding calls are available. The project-location field is populated with the resolved location name instead of only showing `GPS location`.
 
 If browser location permission is denied or unavailable, the user can still enter the project location manually.
 
@@ -70,7 +68,8 @@ If browser location permission is denied or unavailable, the user can still ente
 - No API keys
 - No cookies
 - No customer-data storage
-- Browser-only requests to public environmental-data endpoints
+- No external data requests in default manual mode
+- Optional legacy browser-only environmental-data preview, not commercially qualified
 
 ## Files
 
@@ -92,3 +91,7 @@ GitHub Pages can deploy this site from GitHub Actions. In repository settings, s
 ## Contact
 
 SolarEX technical and commercial inquiries: [info@solarex.no](mailto:info@solarex.no)
+
+## Isolated manual-mode acceptance
+
+`tests/manual-mode.cjs` uses Node and Playwright (provided by the test environment). Run `node tests/manual-mode.cjs` after making Playwright and its Chromium browser available. If using the serverless Chromium runner, set `SOLAREX_CHROMIUM_MODULE` to its installed module entry path and expose Playwright through `NODE_PATH`. The harness serves synthetic HTML and intercepts all external requests; no live data providers are contacted. See `docs/validation/2026-12-28-manual-only-mode.md` for the tested baseline and remaining gates.
