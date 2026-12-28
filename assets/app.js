@@ -10,6 +10,7 @@ const PANEL_TYPES = {
   perovskite: { label: 'Perovskites', specificPower: 130 }
 };
 let currentLocation = null;
+let calculationRevision = 0;
 
 function nf(value, digits = 0) {
   if (!Number.isFinite(value)) return '—';
@@ -137,11 +138,13 @@ function locateWithGps() {
     );
   });
 }
-async function ensureLocation() {
+async function ensureLocation(revision) {
   if (currentLocation) return currentLocation;
   const query = $('locationQuery').value.trim();
   if (!query) throw new Error('Enter a project location or use GPS.');
-  currentLocation = await geocodeLocation(query);
+  const resolved = await geocodeLocation(query);
+  if (revision !== calculationRevision) return null;
+  currentLocation = resolved;
   $('tilt').value = defaultTiltFromLat(currentLocation.latitude);
   $('locationNote').textContent = `${currentLocation.name} · ${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)} · ${currentLocation.region}`;
   autoApplyDefaults();
@@ -229,12 +232,27 @@ function updateResults(result) {
   $('detailRows').innerHTML = `<tr><td>Solar resource</td><td>${result.solarKwhM2 ? nf(result.solarKwhM2, 0) + ' kWh/m²/year' : 'PVGIS output model'}</td></tr><tr><td>Observed sunshine duration</td><td>${result.sunshineHours ? nf(result.sunshineHours, 0) + ' h/year' : '—'}</td></tr><tr><td>Solar panel type</td><td>${result.panelTypeLabel}</td></tr><tr><td>Panel specific power</td><td>${nf(result.specificPower, 0)} W/m²</td></tr><tr><td>Peak PV capacity</td><td>${nf(result.peakKw, 2)} kWp</td></tr><tr><td>Coating CAPEX</td><td>${eur(result.capex, 0)}</td></tr><tr><td>Selected pathway</td><td>${result.pathwayLabel}</td></tr><tr><td>Yield uplift</td><td>${nf(result.gainPct, 2)}%</td></tr><tr><td>Data period</td><td>${result.year}</td></tr>`;
   $('recommendation').textContent = result.recommendation + (result.warning ? ` ${result.warning}` : '');
 }
+function clearResults(message, badge = 'Recalculate required') {
+  for (const id of ['baselineOut', 'addedOut', 'annualValueOut', 'paybackOut', 'netValueOut']) $(id).textContent = '—';
+  for (const row of $('detailRows').rows) {
+    if (row.cells.length > 1) row.cells[1].textContent = '—';
+  }
+  $('sourceBadge').textContent = badge;
+  $('recommendation').textContent = message;
+}
+function invalidateResults(status = 'Inputs changed') {
+  calculationRevision += 1;
+  clearResults('Inputs changed. Run Calculate ROI to obtain updated results.');
+  setStatus(status);
+}
 async function calculate(event) {
   event.preventDefault();
+  const revision = ++calculationRevision;
   setStatus('Calculating…');
-  $('sourceBadge').textContent = 'Collecting data';
+  clearResults('Calculating results for the current inputs…', 'Collecting data');
   try {
-    const location = await ensureLocation();
+    const location = await ensureLocation(revision);
+    if (revision !== calculationRevision || !location) return;
     const area = Number($('areaM2').value);
     const specificPower = Number($('specificPower').value);
     const peakKw = (area * specificPower) / 1000;
@@ -251,6 +269,7 @@ async function calculate(event) {
     const panel = selectedPanelType();
     if (![area, specificPower, peakKw, energyPrice, gainPct, coatingCost, serviceLife].every(Number.isFinite)) throw new Error('One or more required numeric inputs are invalid.');
     const annual = await getAnnualProduction(location, peakKw, tilt, azimuth, lossPct, manualSunHours);
+    if (revision !== calculationRevision) return;
     const addedKwh = annual.baselineKwh * (gainPct / 100);
     const annualValue = (addedKwh * energyPrice) + (area * omSaving);
     const capex = area * coatingCost;
@@ -260,9 +279,15 @@ async function calculate(event) {
     updateResults({ ...annual, peakKw, specificPower, panelTypeLabel: panel.label, addedKwh, annualValue, capex, paybackDays, netValue, pathwayLabel, gainPct, recommendation: pathwayRecommendation(coating, location.region, gainPct, paybackDays) });
     setStatus('Complete', 'ok');
   } catch (error) {
+    if (revision !== calculationRevision) return;
     setStatus('Input required', 'error');
-    $('sourceBadge').textContent = 'Calculation stopped';
-    $('recommendation').innerHTML = `Calculation could not be completed: ${error.message} <a href="${CONTACT_FORM_TECHNICAL}" target="_blank" rel="noopener">Request a SolarEX technical review</a>.`;
+    clearResults('Calculation could not be completed: ' + error.message + ' ', 'Calculation stopped');
+    const link = document.createElement('a');
+    link.href = CONTACT_FORM_TECHNICAL;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'Request a SolarEX technical review';
+    $('recommendation').append(link, '.');
   }
 }
 function applyPreset(name) {
@@ -270,24 +295,35 @@ function applyPreset(name) {
   if (name === 'middle-east') { $('locationQuery').value = 'Dubai'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('energyPrice').value = '0.759'; $('coating').value = 'quartz'; $('gainPct').value = '2'; $('serviceLife').value = '3'; $('manualSunHours').value = '3000'; $('coatingCost').value = '2.44'; $('systemLoss').value = '0'; }
   if (name === 'titan') { $('locationQuery').value = $('locationQuery').value || 'Madrid'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('coating').value = 'titan'; $('gainPct').value = '5.15'; $('serviceLife').value = '5'; $('coatingCost').value = '2.44'; }
   $('locationNote').textContent = 'Preset loaded. Run calculation to fetch environmental data for the selected site.';
-  setStatus('Preset loaded');
+  invalidateResults('Preset loaded');
 }
 window.addEventListener('DOMContentLoaded', () => {
   $('roiForm').addEventListener('submit', calculate);
+  for (const type of ['input', 'change']) {
+    $('roiForm').addEventListener(type, event => {
+      if (event.target.matches('input, select')) invalidateResults();
+    });
+  }
   $('coating').addEventListener('change', autoApplyDefaults);
   $('locationQuery').addEventListener('input', () => { currentLocation = null; });
   $('panelType')?.addEventListener('change', applyPanelTypeSpecificPower);
   $('locateBtn').addEventListener('click', async () => {
+    const revision = ++calculationRevision;
+    clearResults('Locating site…', 'Recalculate required');
     setStatus('Locating…');
     try {
       const position = await locateWithGps();
-      currentLocation = await resolveGpsLocation(position);
+      if (revision !== calculationRevision) return;
+      const resolved = await resolveGpsLocation(position);
+      if (revision !== calculationRevision) return;
+      currentLocation = resolved;
       $('locationQuery').value = currentLocation.name;
       $('tilt').value = defaultTiltFromLat(currentLocation.latitude);
       $('locationNote').textContent = `${currentLocation.name} · ${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)} · ${currentLocation.region}`;
       autoApplyDefaults();
       setStatus('Location ready', 'ok');
     } catch (error) {
+      if (revision !== calculationRevision) return;
       setStatus('GPS failed', 'error');
       $('locationNote').textContent = `${error.message} You can still type the project location manually.`;
     }

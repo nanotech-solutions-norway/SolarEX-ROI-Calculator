@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://nanotech-solutions-norway.github.io/SolarEX-ROI-Calculator/sitemap.xml
