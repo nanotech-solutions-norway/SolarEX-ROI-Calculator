@@ -7,3 +7,6 @@
   .calculator-layout .card-head { flex-wrap: wrap; }
   .calculator-layout .status-pill { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
 }
+
+/* Keep the disabled GPS control visually distinct in manual-only mode. */
+.btn:disabled { cursor: not-allowed; opacity: .5; }
