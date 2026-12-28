@@ -1,0 +1,7 @@
+# Cache-safe ROI release — 28.12.2026
+
+Main `3f5a164222c7c69db6842edec16775acce0e4680` (PR #26) passed all three post-merge workflows, including Pages. 5/5 public file reads matched main (HTML, JS, CSS, robots and sitemap). The existing Chrome tab nevertheless retained the old calculation state after a page refresh: after Oslo calculation, switching to Dubai left 112,146 kWh displayed. GitHub Pages HTML and JS responses advertised max-age=600. This is consistent with a cached older script; the exact origin file is correct.
+
+Scope: version the two asset URLs in HTML using the first 12 SHA-256 hex digits of current file content (app JS 484e7a9fb1dd; stylesheet 356396192b22). This causes newly fetched HTML to request the matching assets under distinct cache keys. Future asset edits must update the corresponding version parameter. An already cached old HTML document still requires refresh or cache expiry. No changes to the JavaScript, formulas, assumptions, APIs, product claims, workflow or DNS.
+
+Isolated Chromium 158 cache transition: seed old HTML and unversioned JS/CSS with cache max-age 3600; verify preset still reports Awaiting calculation; switch server to new HTML with versioned references and reload in same browser. Both new versioned requests observed, preset now reports Recalculate required, baseline cleared and 390px document width retained. This proves the cache transition in a controlled browser; live verification after merge remains required.
