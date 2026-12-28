@@ -29,3 +29,9 @@ No page errors. Exact source SHA-256:
 ## Limitations
 
 Independent Firefox and WebKit qualification, actual provider rights/runtime, owner release acceptance, domain/DNS and product-claim gates remain outstanding. No real provider request, payment, key, hosted deployment, domain changes or commercial-readiness claim was made in this slice. Manual estimates are screening calculations, not empirical coating efficacy or independently validated yields.
+
+## Route fixture hardening (CodeQL review follow-up)
+
+Addressed review comments 5077818162 and 5077818177. Synthetic request classification now requires exact parsed HTTPS hostname and endpoint pathname, no userinfo, non-default port or fragment; only GET requests can select a fixture. Service workers are blocked and all unexpected routes are explicitly aborted. No production assets changed from the previously qualified manual-mode source.
+
+Re-ran the complete harness using Chromium 158.0.8127.0: **14/14 groups passed**, including the original 12 groups, 3 positive/16 adversarial parsed URL cases (hostname prefix/suffix, path/query lookalikes, credentials, wrong scheme/port/fragment), and six browser-executed lookalike requests, all intercepted, rejected, and never fulfilled. Source hashes for index/app/CSS are unchanged. Final test harness SHA-256: `184d7d4c7fdaf2513b1eea2ce0ea06820d2250bc3220ed9bd02606b2c9f2d16f`.
