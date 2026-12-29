@@ -33,6 +33,7 @@ const calc=async p=>{await p.getByRole('button',{name:'Calculate ROI'}).click();
   await p.locator('#manualSunHours').fill('1000');await calc(p);assert.deepEqual(await values(p),['90,000','9,000','€2,601','342','€10,565']);
   assert.match(await p.locator('#recommendation').textContent(),/No external environmental data was retrieved/);
   await p.getByRole('button',{name:'Middle East Quartz reference'}).click();await p.locator('#manualSunHours').fill('1000');await calc(p);assert.match(await p.locator('#recommendation').textContent(),/high-dust/);
+  await p.locator('#manualRegion').selectOption('International');await p.locator('#manualSunHours').fill('1000');await calc(p);assert.match(await p.locator('#recommendation').textContent(),/water-assisted easy-clean review/);assert.doesNotMatch(await p.locator('#recommendation').textContent(),/oleophobic/i);
   await p.getByRole('button',{name:'Titan custom scenario'}).click();assert.equal(await p.locator('#gainPct').inputValue(),'');assert.equal(await p.locator('#serviceLife').inputValue(),'');
   await p.getByRole('button',{name:'Calculate ROI'}).click();assert.deepEqual(await values(p),Array(5).fill('—'));
   await p.locator('#gainPct').fill('0');await p.locator('#serviceLife').fill('3');await calc(p);assert.deepEqual(await values(p),['90,000','0','€0','—','-€2,440']);
