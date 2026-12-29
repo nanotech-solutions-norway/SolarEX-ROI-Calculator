@@ -22,7 +22,7 @@ Baseline kWh/year =
   OR peak PV capacity × annual tilted irradiance × performance factor
   OR peak PV capacity × manual equivalent full-sun hours × performance factor
 
-Added kWh/year = baseline kWh/year × SolarEX uplift %
+Added kWh/year = baseline kWh/year × scenario uplift %
 
 Annual value = added kWh/year × electricity value + optional O&M saving
 
@@ -56,9 +56,9 @@ If browser location permission is denied or unavailable, the user can still ente
 - Panel type: **Polycrystalline**
 - Panel specific power: **90 W/m²**
 - Coating cost: **€2.44/m²**
-- SolarEX Quartz SiO₂ Europe reference: **10% uplift**, **5-year service life**
-- SolarEX Quartz SiO₂ Middle East reference: **2% uplift**, **3-year service life**
-- SolarEX Titan TiO₂ study reference: **5.15% uplift**, **5-year service life**
+- SolarEX Quartz SiO₂ Europe illustrative reference: **10% uplift**, **5-year service life**
+- SolarEX Quartz SiO₂ Middle East illustrative reference: **2% uplift**, **3-year service life**
+- SolarEX Titan TiO₂: **no default uplift or service life**. Enter non-negative uplift (explicit zero is valid) and positive service life. Neither input is a verified current-product result. Location resolution preserves entered assumptions.
 - PV system loss / derate default: **0%** to preserve SolarEX reference-model logic when the user keeps the default 90 W/m² assumption. Set a project-specific derate where actual nominal STC capacity and system losses should be included.
 
 ## Public/static posture

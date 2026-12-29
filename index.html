@@ -28,8 +28,8 @@
         </div>
         <aside class="hero-panel" aria-label="Reference assumptions">
           <div><span class="metric">€2.44</span><span class="metric-label">Reference coating cost / m²</span></div>
-          <div><span class="metric">+10%</span><span class="metric-label">Quartz Europe model default</span></div>
-          <div><span class="metric">+5.15%</span><span class="metric-label">Titan 360-day study uplift</span></div>
+          <div><span class="metric">+10%</span><span class="metric-label">Quartz Europe illustrative assumption</span></div>
+          <div><span class="metric">Custom</span><span class="metric-label">Titan scenario inputs</span></div>
         </aside>
       </div>
     </section>
@@ -51,17 +51,20 @@
           <div class="two-col"><div><label for="coating">SolarEX pathway</label><select id="coating"><option value="quartz">SolarEX Quartz — SiO₂</option><option value="titan">SolarEX Titan — TiO₂</option></select></div></div>
           <label for="manualSunHours">Manual equivalent full-sun hours (annual)</label><input id="manualSunHours" type="number" min="1" max="8784" step="1" value="2335" required aria-describedby="manualSunHoursNote">
           <p class="field-note" id="manualSunHoursNote">Enter project-specific annual equivalent full-sun hours. The default is a reference assumption only; live mode also uses this as a fallback.</p>
+          <div class="two-col">
+            <div><label for="gainPct">Scenario yield uplift (%)</label><input id="gainPct" type="number" min="0" step="0.01" value="10" required aria-describedby="scenarioNote"></div>
+            <div><label for="serviceLife">Scenario service life (years)</label><input id="serviceLife" type="number" min="0.1" step="0.1" value="5" required aria-describedby="scenarioNote"></div>
+          </div>
+          <p class="field-note" id="scenarioNote">Illustrative assumptions only. Titan requires your own yield uplift and service life. Zero uplift is valid.</p>
           <details class="advanced"><summary>Advanced assumptions</summary><div class="advanced-grid">
-            <div><label for="gainPct">Expected yield uplift (%)</label><input id="gainPct" type="number" min="0" step="0.01" value="10"></div>
             <div><label for="coatingCost">Coating cost (€/m²)</label><input id="coatingCost" type="number" min="0" step="0.01" value="2.44"></div>
-            <div><label for="serviceLife">Coating service life (years)</label><input id="serviceLife" type="number" min="0.1" step="0.1" value="5"></div>
             <div><label for="systemLoss">PV system loss / derate (%)</label><input id="systemLoss" type="number" min="0" max="60" step="0.1" value="0"></div>
             <div><label for="tilt">Panel tilt (degrees)</label><input id="tilt" type="number" min="0" max="90" step="1" value="30"></div>
             <div><label for="azimuth">Azimuth (0° south, -90° east, 90° west)</label><input id="azimuth" type="number" min="-180" max="180" step="1" value="0"></div>
             
             <div><label for="omSaving">O&M saving (€/m²/year)</label><input id="omSaving" type="number" min="0" step="0.01" value="0"></div>
           </div><p class="field-note">Use advanced fields when validated project assumptions are available.</p></details>
-          <div class="preset-row"><button type="button" class="preset" data-preset="europe">Europe Quartz reference</button><button type="button" class="preset" data-preset="middle-east">Middle East Quartz reference</button><button type="button" class="preset" data-preset="titan">Titan study uplift</button></div>
+          <div class="preset-row"><button type="button" class="preset" data-preset="europe">Europe Quartz reference</button><button type="button" class="preset" data-preset="middle-east">Middle East Quartz reference</button><button type="button" class="preset" data-preset="titan">Titan custom scenario</button></div>
           <button class="btn primary wide" type="submit">Calculate ROI</button>
         </form>
 
@@ -75,12 +78,12 @@
       </div>
     </section>
 
-    <section id="method" class="section method-section"><div class="shell"><div class="section-head narrow"><p class="eyebrow">Calculation method</p><h2>Explicit input assumptions. Transparent data sources.</h2><p>Manual mode calculates locally; the optional live-data preview is subject to provider availability and terms.</p></div><div class="method-grid"><div class="card method-card"><span class="step">01</span><h3>Manual baseline</h3><p>Peak PV capacity × entered annual equivalent full-sun hours × performance factor. No external solar-data requests.</p></div><div class="card method-card"><span class="step">02</span><h3>Optional live-data preview</h3><p>PVGIS browser access is restricted; the legacy preview may fall back to Open-Meteo tilted irradiance or manual input. Commercial provider permissions are not verified.</p></div><div class="card method-card"><span class="step">03</span><h3>ROI conversion</h3><p>Added energy is calculated from selected SolarEX uplift, then converted into annual value and payback.</p></div></div></div></section>
+    <section id="method" class="section method-section"><div class="shell"><div class="section-head narrow"><p class="eyebrow">Calculation method</p><h2>Explicit input assumptions. Transparent data sources.</h2><p>Manual mode calculates locally; the optional live-data preview is subject to provider availability and terms.</p></div><div class="method-grid"><div class="card method-card"><span class="step">01</span><h3>Manual baseline</h3><p>Peak PV capacity × entered annual equivalent full-sun hours × performance factor. No external solar-data requests.</p></div><div class="card method-card"><span class="step">02</span><h3>Optional live-data preview</h3><p>PVGIS browser access is restricted; the legacy preview may fall back to Open-Meteo tilted irradiance or manual input. Commercial provider permissions are not verified.</p></div><div class="card method-card"><span class="step">03</span><h3>ROI conversion</h3><p>Added energy is calculated from the entered scenario uplift, then converted into annual value and payback.</p></div></div></div></section>
 
-    <section id="pathways" class="section shell"><div class="section-head narrow"><p class="eyebrow">Pathway logic</p><h2>Quartz and Titan are different technical mechanisms.</h2></div><div class="pathway-grid"><article class="card pathway-card quartz"><h3>SolarEX Quartz — SiO₂</h3><p>Passive, UV-independent SiO₂ surface architecture for hydrophobic and oleophobic easy-clean behavior. Best aligned with dust, pollen, mineral soiling, high-latitude regions and low-UV conditions.</p><ul><li>No UV activation required</li><li>Reference Europe uplift: 10%</li><li>Reference Middle East uplift: 2%</li></ul></article><article class="card pathway-card titan"><h3>SolarEX Titan — TiO₂</h3><p>Active TiO₂ photocatalytic pathway for UV-supported organic-contaminant decomposition and hydrophilic rinse behavior. Best aligned with UV-sufficient sites and organic, biological or industrial atmospheric contamination.</p><ul><li>UV activation required</li><li>360-day study uplift: 5.15%</li><li>Site UV availability is a key selection variable</li></ul></article></div></section>
+    <section id="pathways" class="section shell"><div class="section-head narrow"><p class="eyebrow">Pathway logic</p><h2>Quartz and Titan are different technical mechanisms.</h2></div><div class="pathway-grid"><article class="card pathway-card quartz"><h3>SolarEX Quartz — SiO₂</h3><p>Passive, UV-independent SiO₂ surface architecture for hydrophobic and oleophobic easy-clean behavior. Best aligned with dust, pollen, mineral soiling, high-latitude regions and low-UV conditions.</p><ul><li>No UV activation required</li><li>Illustrative Europe assumption: 10%</li><li>Illustrative Middle East assumption: 2%</li></ul></article><article class="card pathway-card titan"><h3>SolarEX Titan — TiO₂</h3><p>Active TiO₂ photocatalytic pathway for UV-supported organic-contaminant decomposition and hydrophilic rinse behavior. Best aligned with UV-sufficient sites and organic, biological or industrial atmospheric contamination.</p><ul><li>UV activation required</li><li>No default uplift or service life; use your own assumptions</li><li>Site UV availability is a key selection variable</li></ul></article></div></section>
   </main>
 
   <footer class="site-footer"><div class="shell footer-grid"><div><strong>SolarEX</strong><p>Surface engineering solutions for photovoltaic glass.</p></div><div><span>Platform</span><a href="https://solarex.no/technology">Technology</a><a href="https://solarex.no/quartz">Quartz SiO₂</a><a href="https://solarex.no/titan">Titan TiO₂</a></div><div><span>Contact</span><a href="mailto:info@solarex.no">info@solarex.no</a><a href="https://solarex.no/contact">Technical review</a></div></div></footer>
-  <script src="assets/app.js?v=9ef25b2b93f0"></script>
+  <script src="assets/app.js?v=14031e326871"></script>
 </body>
 </html>
