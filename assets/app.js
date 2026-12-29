@@ -45,10 +45,10 @@ function applyPanelTypeSpecificPower() {
   const input = $('specificPower');
   if (input) input.value = String(panel.specificPower);
 }
-function autoApplyDefaults() {
+function applyCoatingDefaults() {
   const coating = $('coating').value;
   const region = $('dataMode').value === 'manual' ? $('manualRegion').value : (currentLocation?.region || 'Europe');
-  if (coating === 'titan') { $('gainPct').value = '5.15'; $('serviceLife').value = '5'; return; }
+  if (coating === 'titan') { $('gainPct').value = ''; $('serviceLife').value = ''; return; }
   if (region === 'Middle East') { $('gainPct').value = '2'; $('serviceLife').value = '3'; return; }
   if (region === 'Europe') { $('gainPct').value = '10'; $('serviceLife').value = '5'; return; }
   $('gainPct').value = '6';
@@ -148,7 +148,7 @@ async function ensureLocation(revision) {
   currentLocation = resolved;
   $('tilt').value = defaultTiltFromLat(currentLocation.latitude);
   $('locationNote').textContent = `${currentLocation.name} · ${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)} · ${currentLocation.region}`;
-  autoApplyDefaults();
+  // Resolving the site must not overwrite explicitly entered scenario inputs.
   return currentLocation;
 }
 async function fetchPvgisAnnual(location, peakKw, tilt, azimuth, lossPct, revision) {
@@ -224,7 +224,7 @@ function pathwayRecommendation(coating, region, gainPct, paybackDays) {
     if (region === 'Europe') return `Quartz SiO₂ selected: UV-independent passive pathway aligned with European and high-latitude sites. The current model uses ${nf(gainPct, 2)}% uplift and produces a simple payback of ${p} days.`;
     return 'Quartz SiO₂ selected: passive hydrophobic/oleophobic surface pathway. Use site soiling profile and cleaning data to refine uplift and O&M saving assumptions.';
   }
-  return `Titan TiO₂ selected: active photocatalytic pathway. Confirm sufficient UV availability and organic/biological or industrial contamination profile during technical review. The current model uses the ${nf(gainPct, 2)}% Titan study uplift reference.`;
+  return `Titan TiO₂ selected: active photocatalytic pathway. Confirm sufficient UV availability and organic/biological or industrial contamination profile during technical review. The current model uses your entered ${nf(gainPct, 2)}% illustrative yield-change assumption, not a validated result for Titan.`;
 }
 function updateResults(result) {
   $('baselineOut').textContent = nf(result.baselineKwh, 0);
@@ -233,7 +233,7 @@ function updateResults(result) {
   $('paybackOut').textContent = Number.isFinite(result.paybackDays) ? nf(result.paybackDays, 0) : '—';
   $('netValueOut').textContent = eur(result.netValue, 0);
   $('sourceBadge').textContent = result.source;
-  $('detailRows').innerHTML = `<tr><td>Solar resource</td><td>${result.solarKwhM2 ? nf(result.solarKwhM2, 0) + ' kWh/m²/year' : 'PVGIS output model'}</td></tr><tr><td>Observed sunshine duration</td><td>${result.sunshineHours ? nf(result.sunshineHours, 0) + ' h/year' : '—'}</td></tr><tr><td>Solar panel type</td><td>${result.panelTypeLabel}</td></tr><tr><td>Panel specific power</td><td>${nf(result.specificPower, 0)} W/m²</td></tr><tr><td>Peak PV capacity</td><td>${nf(result.peakKw, 2)} kWp</td></tr><tr><td>Coating CAPEX</td><td>${eur(result.capex, 0)}</td></tr><tr><td>Selected pathway</td><td>${result.pathwayLabel}</td></tr><tr><td>Yield uplift</td><td>${nf(result.gainPct, 2)}%</td></tr><tr><td>Data period</td><td>${result.year}</td></tr>`;
+  $('detailRows').innerHTML = `<tr><td>Solar resource</td><td>${result.solarKwhM2 ? nf(result.solarKwhM2, 0) + ' kWh/m²/year' : 'PVGIS output model'}</td></tr><tr><td>Observed sunshine duration</td><td>${result.sunshineHours ? nf(result.sunshineHours, 0) + ' h/year' : '—'}</td></tr><tr><td>Solar panel type</td><td>${result.panelTypeLabel}</td></tr><tr><td>Panel specific power</td><td>${nf(result.specificPower, 0)} W/m²</td></tr><tr><td>Peak PV capacity</td><td>${nf(result.peakKw, 2)} kWp</td></tr><tr><td>Coating CAPEX</td><td>${eur(result.capex, 0)}</td></tr><tr><td>Selected pathway</td><td>${result.pathwayLabel}</td></tr><tr><td>Scenario yield uplift</td><td>${nf(result.gainPct, 2)}%</td></tr><tr><td>Data period</td><td>${result.year}</td></tr>`;
   $('recommendation').textContent = result.recommendation + (result.warning ? ` ${result.warning}` : '');
 }
 function clearResults(message, badge = 'Recalculate required') {
@@ -256,6 +256,11 @@ async function calculate(event) {
   clearResults('Calculating results for the current inputs…', 'Collecting data');
   try {
     const manualMode = $('dataMode').value === 'manual';
+    // Require explicit assumptions before any optional external location or data request.
+    const gainInput = $('gainPct').value.trim();
+    const lifeInput = $('serviceLife').value.trim();
+    if (gainInput === '' || !Number.isFinite(Number(gainInput)) || Number(gainInput) < 0) throw new Error('Enter an explicit non-negative scenario yield uplift; zero is allowed.');
+    if (lifeInput === '' || !Number.isFinite(Number(lifeInput)) || Number(lifeInput) <= 0) throw new Error('Enter an explicit positive scenario service life.');
     const location = manualMode ? { region: $('manualRegion').value } : await ensureLocation(revision);
     if (revision !== calculationRevision || !location) return;
     const area = Number($('areaM2').value);
@@ -303,8 +308,8 @@ async function calculate(event) {
 function applyPreset(name) {
   if (name === 'europe') { $('manualRegion').value = 'Europe'; $('locationQuery').value = 'Oslo'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('energyPrice').value = '0.289'; $('coating').value = 'quartz'; $('gainPct').value = '10'; $('serviceLife').value = '5'; $('manualSunHours').value = '2335'; $('coatingCost').value = '2.44'; $('systemLoss').value = '0'; }
   if (name === 'middle-east') { $('manualRegion').value = 'Middle East'; $('locationQuery').value = 'Dubai'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('energyPrice').value = '0.759'; $('coating').value = 'quartz'; $('gainPct').value = '2'; $('serviceLife').value = '3'; $('manualSunHours').value = '3000'; $('coatingCost').value = '2.44'; $('systemLoss').value = '0'; }
-  if (name === 'titan') { $('locationQuery').value = $('locationQuery').value || 'Madrid'; currentLocation = null; $('panelType').value = 'polycrystalline'; applyPanelTypeSpecificPower(); $('coating').value = 'titan'; $('gainPct').value = '5.15'; $('serviceLife').value = '5'; $('coatingCost').value = '2.44'; }
-  $('locationNote').textContent = $('dataMode').value === 'manual' ? 'Reference preset loaded. Review the manual solar-resource assumption before calculating.' : 'Preset loaded. Run calculation to fetch environmental data for the selected site.';
+  if (name === 'titan') { $('coating').value = 'titan'; applyCoatingDefaults(); }
+  $('locationNote').textContent = name === 'titan' ? 'Enter your own yield uplift and service-life assumptions for Titan before calculating.' : ($('dataMode').value === 'manual' ? 'Illustrative preset loaded. Review the manual solar-resource assumption before calculating.' : 'Illustrative preset loaded. Run calculation to fetch environmental data for the selected site.');
   invalidateResults('Preset loaded');
 }
 function updateDataMode() {
@@ -323,7 +328,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (event.target.matches('input, select')) invalidateResults();
     });
   }
-  $('coating').addEventListener('change', autoApplyDefaults);
+  $('coating').addEventListener('change', applyCoatingDefaults);
   $('locationQuery').addEventListener('input', () => { currentLocation = null; });
   $('panelType')?.addEventListener('change', applyPanelTypeSpecificPower);
   $('locateBtn').addEventListener('click', async () => {
@@ -340,7 +345,7 @@ window.addEventListener('DOMContentLoaded', () => {
       $('locationQuery').value = currentLocation.name;
       $('tilt').value = defaultTiltFromLat(currentLocation.latitude);
       $('locationNote').textContent = `${currentLocation.name} · ${currentLocation.latitude.toFixed(4)}, ${currentLocation.longitude.toFixed(4)} · ${currentLocation.region}`;
-      autoApplyDefaults();
+      // Keep the scenario inputs unchanged when the location resolves.
       setStatus('Location ready', 'ok');
     } catch (error) {
       if (revision !== calculationRevision) return;
