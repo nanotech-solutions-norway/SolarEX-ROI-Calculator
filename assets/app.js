@@ -145,3 +145,12 @@ window.addEventListener('DOMContentLoaded', () => {
   $('panelType')?.addEventListener('change', applyPanelTypeSpecificPower);
   document.querySelectorAll('.preset').forEach((button) => button.addEventListener('click', () => applyPreset(button.dataset.preset)));
 });
+
+// The standalone Pages calculator and website are sibling projects.
+// The combined site uses the root-relative links already in the HTML.
+if (location.pathname === '/SolarEX-ROI-Calculator/' ||
+    location.pathname === '/SolarEX-ROI-Calculator/index.html') {
+  for (const link of document.querySelectorAll('footer a[data-site-link]')) {
+    link.href = '/solarex' + link.pathname;
+  }
+}
