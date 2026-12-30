@@ -48,8 +48,8 @@ function manualAnnual(peakKw, manualSunHours, lossPct) {
 function pathwayRecommendation(coating, region, gainPct, paybackDays) {
   const p = Number.isFinite(paybackDays) ? nf(paybackDays, 0) : '—';
   if (coating === 'quartz') {
-    if (region === 'Middle East') return `Quartz SiO₂ selected: passive easy-clean pathway for high-dust and water-constrained operating environments. The current model uses ${nf(gainPct, 2)}% uplift and produces a simple payback of ${p} days.`;
-    if (region === 'Europe') return `Quartz SiO₂ selected: UV-independent passive pathway aligned with European and high-latitude sites. The current model uses ${nf(gainPct, 2)}% uplift and produces a simple payback of ${p} days.`;
+    if (region === 'Middle East') return `Quartz SiO₂ selected: evaluate passive cleaning in high-dust conditions with limited water. The illustrative ${nf(gainPct, 2)}% uplift assumption gives a modeled simple payback of ${p} days.`;
+    if (region === 'Europe') return `Quartz SiO₂ selected: evaluate passive cleaning under local European conditions. The illustrative ${nf(gainPct, 2)}% uplift assumption gives a modeled simple payback of ${p} days.`;
     return 'Quartz SiO₂ selected: passive surface-modification pathway for water-assisted easy-clean review. Use site soiling profile and cleaning data to refine uplift and O&M saving assumptions.';
   }
   return `Titan TiO₂ selected: active photocatalytic pathway. Confirm sufficient UV availability and organic/biological or industrial contamination profile during technical review. The current model uses your entered ${nf(gainPct, 2)}% illustrative yield-change assumption, not a validated result for Titan.`;
@@ -150,7 +150,7 @@ window.addEventListener('DOMContentLoaded', () => {
 // The combined site uses the root-relative links already in the HTML.
 if (location.pathname === '/SolarEX-ROI-Calculator/' ||
     location.pathname === '/SolarEX-ROI-Calculator/index.html') {
-  for (const link of document.querySelectorAll('footer a[data-site-link]')) {
-    link.href = '/solarex' + link.pathname;
+  for (const link of document.querySelectorAll('a[data-site-link]')) {
+    link.href = '/solarex' + link.pathname + link.hash;
   }
 }

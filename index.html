@@ -29,7 +29,7 @@
           <div class="hero-actions"><a class="btn primary" href="#calculator">Start calculation</a><a class="btn ghost" href="#method">View method</a></div>
         </div>
         <aside class="hero-panel" aria-label="Reference assumptions">
-          <div><span class="metric">€2.44</span><span class="metric-label">Reference coating cost / m²</span></div>
+          <div><span class="metric">€2.44</span><span class="metric-label">Example cost / m² (no quotation)</span></div>
           <div><span class="metric">+10%</span><span class="metric-label">Quartz Europe illustrative assumption</span></div>
           <div><span class="metric">Custom</span><span class="metric-label">Titan scenario inputs</span></div>
         </aside>
@@ -37,7 +37,7 @@
     </section>
 
     <section id="calculator" class="section shell">
-      <div class="section-head"><p class="eyebrow">Commercial planning tool</p><h2>SolarEX ROI Calculator</h2><p>Designed for fast screening and site-specific project discussions. This calculator uses manual inputs only. Calculations run on your device; no calculation input is sent to external data services. No location permission is requested.</p></div>
+      <div class="section-head"><p class="eyebrow">Commercial planning tool</p><h2>SolarEX ROI Calculator</h2><p>Designed for fast screening and site-specific project discussions. Calculations run on your device. The calculator does not request your location or send your inputs to external services. <a data-site-link href="/contact/#privacy">Preview privacy notice</a>.</p></div>
       <div class="calculator-layout">
         <form class="card input-card" id="roiForm">
           <div class="card-head"><h3>Project inputs</h3><span class="status-pill" id="dataStatus">Ready</span></div>
@@ -52,7 +52,7 @@
             <div><label for="gainPct">Scenario yield uplift (%)</label><input id="gainPct" type="number" min="0" step="0.01" value="10" required aria-describedby="scenarioNote"></div>
             <div><label for="serviceLife">Scenario service life (years)</label><input id="serviceLife" type="number" min="0.1" step="0.1" value="5" required aria-describedby="scenarioNote"></div>
           </div>
-          <p class="field-note" id="scenarioNote">Illustrative assumptions only. Titan requires your own yield uplift and service life. Zero uplift is valid.</p>
+          <p class="field-note" id="scenarioNote">Regional presets are examples. Enter your own uplift and service life for Titan. Zero uplift is valid.</p>
           <details class="advanced"><summary>Advanced assumptions</summary><div class="advanced-grid">
             <div><label for="coatingCost">Coating cost (€/m²)</label><input id="coatingCost" type="number" min="0" step="0.01" value="2.44"></div>
             <div><label for="systemLoss">PV system loss / derate (%)</label><input id="systemLoss" type="number" min="0" max="60" step="0.1" value="0"></div>
@@ -64,21 +64,21 @@
         </form>
 
         <section class="card result-card" aria-live="polite">
-          <div class="card-head"><h3>Results</h3><span class="status-pill accent" id="sourceBadge">Awaiting calculation</span></div>
+          <div class="card-head"><h3>Illustrative results</h3><span class="status-pill accent" id="sourceBadge">Awaiting calculation</span></div>
           <div class="kpi-grid"><div class="kpi"><span>Baseline production</span><strong id="baselineOut">—</strong><small>kWh/year</small></div><div class="kpi"><span>Added production</span><strong id="addedOut">—</strong><small>kWh/year</small></div><div class="kpi"><span>Annual value</span><strong id="annualValueOut">—</strong><small>€/year</small></div><div class="kpi"><span>Simple payback</span><strong id="paybackOut">—</strong><small>days</small></div></div>
-          <div class="net-value"><span>Net value over selected service life</span><strong id="netValueOut">—</strong></div>
+          <div class="net-value"><span>Undiscounted net value over assumed life</span><strong id="netValueOut">—</strong></div>
           <table class="result-table"><tbody id="detailRows"><tr><td>Solar resource</td><td>—</td></tr><tr><td>Solar panel type</td><td>—</td></tr><tr><td>Peak PV capacity</td><td>—</td></tr><tr><td>Coating CAPEX</td><td>—</td></tr><tr><td>Model pathway</td><td>—</td></tr></tbody></table>
           <div class="callout" id="recommendation">Enter project data and run the model to generate ROI outputs.</div>
         </section>
       </div>
     </section>
 
-    <section id="method" class="section method-section"><div class="shell"><div class="section-head narrow"><p class="eyebrow">Calculation method</p><h2>Explicit input assumptions. Transparent data sources.</h2><p>All calculations run locally using the assumptions you enter.</p></div><div class="method-grid"><div class="card method-card"><span class="step">01</span><h3>Manual baseline</h3><p>Peak PV capacity × entered annual equivalent full-sun hours × performance factor. No external solar-data requests.</p></div><div class="card method-card"><span class="step">02</span><h3>Scenario assumptions</h3><p>Check the entered yield change, coating life and local solar-resource assumption. They are not product performance guarantees.</p></div><div class="card method-card"><span class="step">03</span><h3>ROI conversion</h3><p>Added energy is calculated from the entered scenario uplift, then converted into annual value and payback.</p></div></div></div></section>
+    <section id="method" class="section method-section"><div class="shell"><div class="section-head narrow"><p class="eyebrow">Calculation method</p><h2>Explicit input assumptions. Transparent data sources.</h2><p>The examples use assumed costs, yield changes and service life. They provide no price offer, performance forecast or warranty.</p></div><div class="method-grid"><div class="card method-card"><span class="step">01</span><h3>Manual baseline</h3><p>Peak PV capacity × entered annual equivalent full-sun hours × performance factor. No external solar-data requests.</p></div><div class="card method-card"><span class="step">02</span><h3>Scenario assumptions</h3><p>Check the entered yield change, coating life and local solar-resource assumption. They are not product performance guarantees.</p></div><div class="card method-card"><span class="step">03</span><h3>ROI conversion</h3><p>Added energy is calculated from the entered scenario uplift, then converted into annual value and payback.</p></div></div></div></section>
 
-    <section id="pathways" class="section shell"><div class="section-head narrow"><p class="eyebrow">Pathway logic</p><h2>Quartz and Titan are different technical mechanisms.</h2></div><div class="pathway-grid"><article class="card pathway-card quartz"><h3>SolarEX Quartz — SiO₂</h3><p>Passive, UV-independent SiO₂ surface architecture for hydrophobic and oleophobic easy-clean behavior. Best aligned with dust, pollen, mineral soiling, high-latitude regions and low-UV conditions.</p><ul><li>No UV activation required</li><li>Illustrative Europe assumption: 10%</li><li>Illustrative Middle East assumption: 2%</li></ul></article><article class="card pathway-card titan"><h3>SolarEX Titan — TiO₂</h3><p>Active TiO₂ photocatalytic pathway for UV-supported organic-contaminant decomposition and hydrophilic rinse behavior. Best aligned with UV-sufficient sites and organic, biological or industrial atmospheric contamination.</p><ul><li>UV activation required</li><li>No default uplift or service life; use your own assumptions</li><li>Site UV availability is a key selection variable</li></ul></article></div></section>
+    <section id="pathways" class="section shell"><div class="section-head narrow"><p class="eyebrow">Pathway logic</p><h2>Quartz and Titan are different technical mechanisms.</h2></div><div class="pathway-grid"><article class="card pathway-card quartz"><h3>SolarEX Quartz — SiO₂</h3><p>Evaluate water-assisted cleaning with passive SiO₂. Compare the release of dust, pollen and mineral residues on treated and untreated glass.</p><ul><li>No UV activation required</li><li>Illustrative Europe assumption: 10%</li><li>Illustrative Middle East assumption: 2%</li></ul></article><article class="card pathway-card titan"><h3>SolarEX Titan — TiO₂</h3><p>Evaluate TiO₂ photocatalytic activity and rinse behavior under local UV conditions. Test representative organic residues on the selected grade.</p><ul><li>UV activation required</li><li>Enter your own uplift and service life</li><li>Site UV availability is a key selection variable</li></ul></article></div></section>
   </main>
 
   <footer class="site-footer"><div class="shell footer-grid"><div><strong>SolarEX</strong><p>Surface engineering solutions for photovoltaic glass.</p></div><div><span>Platform</span><a data-site-link href="/technology/">Technology</a><a data-site-link href="/quartz/">Quartz SiO₂</a><a data-site-link href="/titan/">Titan TiO₂</a></div><div><span>Contact</span><a href="mailto:info@solarex.no">info@solarex.no</a><p>Opening an email link uses your mail app; only send information you intend to share.</p><a data-site-link href="/contact/">Technical review</a></div></div></footer>
-  <script src="assets/app.js?v=ee3347659ee5"></script>
+  <script src="assets/app.js?v=e35a91e2014e"></script>
 </body>
 </html>
