@@ -8,6 +8,7 @@ const css=fs.readFileSync(path.join(root,'assets/styles.css'),'utf8');
 assert.doesNotMatch(app,/\bfetch\s*\(|geolocation|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|indexedDB|dataMode|locationQuery|locateBtn/i);
 assert.doesNotMatch(html,/id="(?:dataMode|locationQuery|locateBtn)"|docs\.google\.com\/forms/i);
 const base='https://manual-preview.invalid/SolarEX-ROI-Calculator/';
+const combined='https://manual-preview.invalid/roi-calculator/';
 const scriptPath=html.match(/<script src="([^"]+)"/)[1];
 const cssPath=html.match(/<link rel="stylesheet" href="([^"]+)"/)[1];
 const metrics=['baselineOut','addedOut','annualValueOut','paybackOut','netValueOut'];
@@ -23,11 +24,21 @@ const calc=async p=>{await p.getByRole('button',{name:'Calculate ROI'}).click();
    window.geoCalls=0;Object.defineProperty(navigator,'geolocation',{configurable:true,value:{getCurrentPosition(){window.geoCalls++;throw Error('GPS is unavailable')}}});
   });
   await ctx.route('**/*',async route=>{
-   const url=route.request().url();const body=url===base?[html,'text/html']:url===base+scriptPath?[app,'application/javascript']:url===base+cssPath?[css,'text/css']:null;
+   const url = route.request().url();
+   const mount = url.startsWith(combined) ? combined : base;
+   const body = url === mount ? [html, 'text/html'] :
+     url === mount + scriptPath ? [app, 'application/javascript'] :
+     url === mount + cssPath ? [css, 'text/css'] : null;
    if(body){seen.push(url);await route.fulfill({status:200,contentType:body[1],body:body[0]});return;}
    attempted.push(url);await route.abort();
   });
   const p=await ctx.newPage();p.on('pageerror',e=>errors.push(e.message));await p.goto(base);
+  const destinations = ['technology', 'quartz', 'titan', 'contact'];
+  const siteLinks = p.locator('footer a[data-site-link]');
+  const paths = () => siteLinks.evaluateAll(links => links.map(link => link.href));
+  const origin = new URL(base).origin;
+  assert.deepEqual(await paths(), destinations.map(name => origin + '/solarex/' + name + '/'));
+  assert.equal(await p.getByRole('link', {name: /SolarEX PV Glass Coatings/i}).count(), 1);
   assert.equal(await p.locator('#dataMode,#locationQuery,#locateBtn').count(),0);
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth===document.documentElement.clientWidth),true);
   await p.locator('#manualSunHours').fill('1000');await calc(p);assert.deepEqual(await values(p),['90,000','9,000','€2,601','342','€10,565']);
@@ -49,6 +60,10 @@ const calc=async p=>{await p.getByRole('button',{name:'Calculate ROI'}).click();
   assert.equal(await p.evaluate(()=>localStorage.length+sessionStorage.length),0);assert.equal((await ctx.cookies()).length,0);
   assert.equal(await p.evaluate(async()=>await fetch('https://privacy-test.invalid/blocked').then(()=>false,()=>true)),true);
   assert.equal(attempted.length,0,JSON.stringify(attempted));assert.deepEqual(errors,[]);assert.equal(seen.length,3);
+  await p.goto(combined);
+  assert.deepEqual(await paths(), destinations.map(name => origin + '/' + name + '/'));
+  assert.deepEqual(attempted, []);
+  assert.deepEqual(errors, []);
   results.push({width,manual:true,titan:true,presets:true,forgedLegacy:true,errorMailto:true,geoCalls:0,storage:0,externalRequests:0,cspBlocked:true});
   await ctx.close();
  }
