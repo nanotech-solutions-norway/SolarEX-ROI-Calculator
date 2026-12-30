@@ -50,7 +50,7 @@ function pathwayRecommendation(coating, region, gainPct, paybackDays) {
   if (coating === 'quartz') {
     if (region === 'Middle East') return `Quartz SiO₂ selected: passive easy-clean pathway for high-dust and water-constrained operating environments. The current model uses ${nf(gainPct, 2)}% uplift and produces a simple payback of ${p} days.`;
     if (region === 'Europe') return `Quartz SiO₂ selected: UV-independent passive pathway aligned with European and high-latitude sites. The current model uses ${nf(gainPct, 2)}% uplift and produces a simple payback of ${p} days.`;
-    return 'Quartz SiO₂ selected: passive hydrophobic/oleophobic surface pathway. Use site soiling profile and cleaning data to refine uplift and O&M saving assumptions.';
+    return 'Quartz SiO₂ selected: passive surface-modification pathway for water-assisted easy-clean review. Use site soiling profile and cleaning data to refine uplift and O&M saving assumptions.';
   }
   return `Titan TiO₂ selected: active photocatalytic pathway. Confirm sufficient UV availability and organic/biological or industrial contamination profile during technical review. The current model uses your entered ${nf(gainPct, 2)}% illustrative yield-change assumption, not a validated result for Titan.`;
 }
