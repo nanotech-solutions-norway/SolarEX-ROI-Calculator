@@ -26,8 +26,18 @@ jobs:
 
       - name: Prepare static site artifact
         run: |
-          mkdir -p _site
-          rsync -av --exclude='.git' --exclude='.github' --exclude='_site' ./ _site/
+          # Publish the application allowlist only. Repository docs, test harnesses,
+          # and future internal additions must not become web content.
+          test ! -e _site
+          mkdir -p _site/assets
+          for file in index.html robots.txt sitemap.xml assets/app.js assets/styles.css; do
+            test -f "$file" && test ! -L "$file"
+            install -m 644 "$file" "_site/$file"
+            cmp "$file" "_site/$file"
+          done
+          printf '%s\n' assets/app.js assets/styles.css index.html robots.txt sitemap.xml > /tmp/solarex-pages-expected.txt
+          (cd _site && find . -type f -printf '%P\n' | LC_ALL=C sort) > /tmp/solarex-pages-actual.txt
+          diff -u /tmp/solarex-pages-expected.txt /tmp/solarex-pages-actual.txt
 
       - name: Setup Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
