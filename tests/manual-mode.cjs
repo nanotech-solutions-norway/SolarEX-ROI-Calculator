@@ -46,6 +46,25 @@ const calc=async p=>{await p.getByRole('button',{name:'Calculate ROI'}).click();
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth===document.documentElement.clientWidth),true);
   await p.locator('#manualSunHours').fill('1000');await calc(p);assert.deepEqual(await values(p),['90,000','9,000','€2,601','342','€10,565']);
   assert.match(await p.locator('#recommendation').textContent(),/No external environmental data was retrieved/);
+  await p.locator('details.advanced > summary').click();
+  await p.locator('#coatingCost').fill('');
+  await p.getByRole('button',{name:'Calculate ROI'}).click();
+  assert.equal(await p.locator('#dataStatus').textContent(),'Input required');
+  assert.deepEqual(await values(p),Array(5).fill('—'));
+  assert.match(await p.locator('#recommendation').textContent(),/explicit non-negative scenario coating cost/);
+  await p.locator('#coatingCost').fill('0');await calc(p);
+  assert.deepEqual(await values(p),['90,000','9,000','€2,601','0','€13,005']);
+  await p.locator('#coatingCost').fill('2.44');
+  for(const [id,overflow,normal] of [['energyPrice','1e308','0.289'],['coatingCost','1e308','2.44'],['serviceLife','1e308','5']]){
+    await p.locator('#'+id).fill(overflow);
+    await p.locator('#roiForm').dispatchEvent('submit');
+    assert.equal(await p.locator('#dataStatus').textContent(),'Input required');
+    assert.deepEqual(await values(p),Array(5).fill('—'));
+    assert.match(await p.locator('#recommendation').textContent(),/supported numeric range/);
+    await p.locator('#'+id).fill(normal);
+  }
+  await calc(p);assert.deepEqual(await values(p),['90,000','9,000','€2,601','342','€10,565']);
+  await p.locator('details.advanced > summary').click();
   await p.getByRole('button',{name:'Middle East Quartz reference'}).click();await p.locator('#manualSunHours').fill('1000');await calc(p);assert.match(await p.locator('#recommendation').textContent(),/high-dust/);
   await p.locator('#manualRegion').selectOption('International');await p.locator('#manualSunHours').fill('1000');await calc(p);assert.match(await p.locator('#recommendation').textContent(),/water-assisted easy-clean review/);assert.doesNotMatch(await p.locator('#recommendation').textContent(),/oleophobic/i);
   await p.getByRole('button',{name:'Titan custom scenario'}).click();assert.equal(await p.locator('#gainPct').inputValue(),'');assert.equal(await p.locator('#serviceLife').inputValue(),'');
@@ -68,7 +87,7 @@ const calc=async p=>{await p.getByRole('button',{name:'Calculate ROI'}).click();
   assert.deepEqual(await paths(), destinations.map(name => origin + '/' + name + '/'));
   assert.deepEqual(attempted, []);
   assert.deepEqual(errors, []);
-  results.push({width,manual:true,titan:true,presets:true,forgedLegacy:true,errorMailto:true,geoCalls:0,storage:0,externalRequests:0,cspBlocked:true});
+  results.push({width,manual:true,titan:true,presets:true,forgedLegacy:true,errorMailto:true,coatingCostGuard:true,numericOverflowGuard:true,geoCalls:0,storage:0,externalRequests:0,cspBlocked:true});
   await ctx.close();
  }
  await browser.close();console.log(JSON.stringify(results,null,2));

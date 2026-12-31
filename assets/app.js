@@ -88,6 +88,8 @@ function calculate(event) {
     const lifeInput = $('serviceLife').value.trim();
     if (gainInput === '' || !Number.isFinite(Number(gainInput)) || Number(gainInput) < 0) throw new Error('Enter an explicit non-negative scenario yield uplift; zero is allowed.');
     if (lifeInput === '' || !Number.isFinite(Number(lifeInput)) || Number(lifeInput) <= 0) throw new Error('Enter an explicit positive scenario service life.');
+    const costInput = $('coatingCost').value.trim();
+    if (costInput === '' || !Number.isFinite(Number(costInput)) || Number(costInput) < 0) throw new Error('Enter an explicit non-negative scenario coating cost; zero is allowed.');
     const region = $('manualRegion').value;
     const area = Number($('areaM2').value);
     const specificPower = Number($('specificPower').value);
@@ -114,6 +116,7 @@ function calculate(event) {
     const capex = area * coatingCost;
     const paybackDays = annualValue > 0 ? (capex / annualValue) * 365 : Infinity;
     const netValue = (annualValue * serviceLife) - capex;
+    if (![annual.baselineKwh, addedKwh, annualValue, capex, netValue].every(Number.isFinite) || (annualValue > 0 && !Number.isFinite(paybackDays))) throw new Error('Scenario outputs exceed the supported numeric range; review your inputs.');
     const pathwayLabel = coating === 'quartz' ? 'SolarEX Quartz — SiO₂' : 'SolarEX Titan — TiO₂';
     updateResults({ ...annual, peakKw, specificPower, panelTypeLabel: panel.label, addedKwh, annualValue, capex, paybackDays, netValue, pathwayLabel, gainPct, recommendation: pathwayRecommendation(coating, region, gainPct, paybackDays) });
     setStatus('Complete', 'ok');
